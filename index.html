@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>拉斯維加斯 21 點 | Las Vegas Blackjack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --felt-dark: #063822;
+            --felt-mid: #0b5d38;
+            --felt-light: #107849;
+            --gold: #fbbf24;
+            --gold-dark: #b45309;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #070b09;
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-vegas {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* 賭場絨布桌面背景 */
+        .casino-table {
+            background: radial-gradient(ellipse at 50% 35%, var(--felt-light) 0%, var(--felt-mid) 48%, var(--felt-dark) 88%, #031f12 100%);
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.75), 0 12px 40px rgba(0, 0, 0, 0.8);
+            border: 8px solid #3b2314;
+            outline: 2px solid rgba(251, 191, 36, 0.35);
+            position: relative;
+        }
+
+        /* 桌面弧形金線裝飾 */
+        .table-arc {
+            border: 2px solid rgba(251, 191, 36, 0.22);
+            border-top: none;
+            border-radius: 0 0 50% 50% / 0 0 100% 100%;
+            pointer-events: none;
+        }
+
+        /* 撲克牌設計與動畫 */
+        .playing-card {
+            width: 76px;
+            height: 110px;
+            perspective: 1000px;
+            animation: dealCard 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transform-origin: center center;
+        }
+
+        @media (min-width: 640px) {
+            .playing-card {
+                width: 96px;
+                height: 138px;
+            }
+        }
+
+        @keyframes dealCard {
+            0% {
+                opacity: 0;
+                transform: translate(120px, -140px) rotate(18deg) scale(0.7);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(0, 0) rotate(0deg) scale(1);
+            }
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 0.6rem;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+        }
+
+        .card-face {
+            background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+            border: 1px solid #cbd5e1;
+        }
+
+        /* 經典拉斯維加斯菱格牌背 */
+        .card-back {
+            background-color: #991b1b;
+            background-image: 
+                repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.22) 0, rgba(251, 191, 36, 0.22) 2px, transparent 2px, transparent 8px),
+                repeating-linear-gradient(-45deg, rgba(251, 191, 36, 0.22) 0, rgba(251, 191, 36, 0.22) 2px, transparent 2px, transparent 8px);
+            border: 4px solid #f8fafc;
+            transform: rotateY(180deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-overlap:not(:first-child) {
+            margin-left: -26px;
+        }
+
+        @media (min-width: 640px) {
+            .card-overlap:not(:first-child) {
+                margin-left: -32px;
+            }
+        }
+
+        /* 賭場籌碼設計 */
+        .poker-chip {
+            position: relative;
+            border-radius: 9999px;
+            border: 4px dashed rgba(255, 255, 255, 0.85);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5), inset 0 0 0 4px rgba(0, 0, 0, 0.22);
+            transition: all 0.16s ease;
+            cursor: pointer;
+        }
+
+        .poker-chip:hover:not(:disabled) {
+            transform: translateY(-5px) scale(1.06);
+            box-shadow: 0 12px 18px rgba(0, 0, 0, 0.6), inset 0 0 0 4px rgba(0, 0, 0, 0.22);
+        }
+
+        .poker-chip:active:not(:disabled) {
+            transform: translateY(0px) scale(0.96);
+        }
+
+        .poker-chip:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            filter: grayscale(0.5);
+        }
+
+        /* 霓虹光暈與金色按鈕 */
+        .neon-text {
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.7), 0 0 22px rgba(245, 158, 11, 0.4);
+        }
+
+        .active-hand-box {
+            box-shadow: 0 0 0 2px #fbbf24, 0 0 25px rgba(251, 191, 36, 0.35);
+            background: rgba(251, 191, 36, 0.08);
+        }
+
+        .btn-casino {
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4), 0 6px 14px rgba(0, 0, 0, 0.35);
+        }
+
+        .btn-casino:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+
+        .btn-casino:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-casino:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        @keyframes popBadge {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-pop {
+            animation: popBadge 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2 sm:p-4">
+
+    <!-- 頂部導覽與資金狀態列 -->
+    <header class="w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-neutral-900/90 border border-amber-500/30 rounded-2xl shadow-lg backdrop-blur-md">
+        <!-- Logo -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-neutral-950 font-black text-xl shadow-md">
+                ♠
+            </div>
+            <div>
+                <h1 class="font-vegas text-base sm:text-xl font-extrabold tracking-wider text-amber-400 neon-text leading-tight">
+                    LAS VEGAS 21
+                </h1>
+                <p class="text-[11px] text-amber-200/70 hidden sm:block">豪華賭場 6 副牌標準規則</p>
+            </div>
+        </div>
+
+        <!-- 資金與牌靴資訊 -->
+        <div class="flex items-center gap-2 sm:gap-4">
+            <div class="bg-black/60 border border-amber-500/30 px-3 py-1.5 rounded-xl text-center">
+                <div class="text-[10px] text-amber-300/70 uppercase tracking-wider">籌碼資金</div>
+                <div id="bankrollDisplay" class="text-sm sm:text-lg font-black text-emerald-400 tracking-wide">$1,000</div>
+            </div>
+            <div class="bg-black/60 border border-amber-500/30 px-3 py-1.5 rounded-xl text-center">
+                <div class="text-[10px] text-amber-300/70 uppercase tracking-wider">當前總注</div>
+                <div id="currentBetDisplay" class="text-sm sm:text-lg font-black text-amber-400 tracking-wide">$0</div>
+            </div>
+            <div class="hidden md:block bg-black/60 border border-neutral-700 px-3 py-1.5 rounded-xl text-center">
+                <div class="text-[10px] text-neutral-400 uppercase tracking-wider">牌靴剩餘</div>
+                <div id="shoeCountDisplay" class="text-sm font-bold text-neutral-200">312 張</div>
+            </div>
+        </div>
+
+        <!-- 功能按鈕 -->
+        <div class="flex items-center gap-1.5">
+            <button id="soundToggleBtn" title="切換音效" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-amber-300 text-sm font-medium transition">
+                🔊
+            </button>
+            <button id="rulesBtn" class="px-2.5 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 text-xs sm:text-sm font-medium transition">
+                規則說明
+            </button>
+            <button id="addFundsBtn" class="px-2.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-medium transition">
+                補充籌碼
+            </button>
+        </div>
+    </header>
+
+    <!-- 中央拉斯維加斯賭桌區 -->
+    <main class="w-full max-w-5xl mx-auto my-2 sm:my-3 flex-1 flex flex-col">
+        <div class="casino-table w-full flex-1 rounded-3xl sm:rounded-[2.5rem] p-3 sm:p-6 flex flex-col justify-between overflow-hidden min-h-[430px] sm:min-h-[500px]">
+            
+            <!-- 桌面經典文字印刷 -->
+            <div class="table-arc absolute inset-x-8 sm:inset-x-20 top-6 h-44 sm:h-56 flex flex-col items-center justify-end pb-4 opacity-80 select-none">
+                <p class="font-vegas text-amber-300/40 text-xs sm:text-base font-extrabold tracking-[0.25em]">BLACKJACK PAYS 3 TO 2</p>
+                <p class="text-white/30 text-[10px] sm:text-xs font-semibold tracking-widest mt-0.5">DEALER MUST STAND ON ALL 17s • INSURANCE PAYS 2 TO 1</p>
+            </div>
+
+            <!-- 莊家區域 (Dealer) -->
+            <section class="relative z-10 flex flex-col items-center pt-1">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xs sm:text-sm font-bold tracking-wider uppercase text-amber-200/80">莊家 (DEALER)</span>
+                    <span id="dealerScoreBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black bg-neutral-900/90 border border-amber-400/50 text-amber-300 shadow">
+                        0
+                    </span>
+                </div>
+                <!-- 莊家手牌容器 -->
+                <div id="dealerCards" class="min-h-[112px] sm:min-h-[140px] flex items-center justify-center">
+                    <div class="w-[76px] h-[110px] sm:w-[96px] sm:h-[138px] rounded-xl border-2 border-dashed border-white/15 flex items-center justify-center text-white/20 text-xs font-medium">
+                        莊家牌區
+                    </div>
+                </div>
+            </section>
+
+            <!-- 中央狀態提示與保險詢問列 -->
+            <section class="relative z-20 my-2 flex flex-col items-center justify-center min-h-[54px]">
+                <!-- 訊息橫幅 -->
+                <div id="statusBanner" class="px-5 py-2 rounded-full bg-black/55 border border-amber-400/40 text-amber-200 text-xs sm:text-base font-bold tracking-wide shadow-lg backdrop-blur-sm text-center">
+                    請點擊下方籌碼下注，開始拉斯維加斯牌局！
+                </div>
+
+                <!-- 保險 (Insurance) 選擇列 -->
+                <div id="insurancePrompt" class="hidden mt-2 flex flex-wrap items-center justify-center gap-2 bg-neutral-950/90 border border-amber-400 px-4 py-2.5 rounded-2xl shadow-2xl animate-pop">
+                    <span class="text-xs sm:text-sm font-bold text-amber-300 mr-1">
+                        莊家明牌為 A！是否購買保險 (<span id="insuranceCostText">$0</span>)？
+                    </span>
+                    <button id="buyInsuranceBtn" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black text-xs sm:text-sm transition">
+                        購買保險 (2:1)
+                    </button>
+                    <button id="skipInsuranceBtn" class="px-3.5 py-1.5 rounded-xl bg-neutral-700 hover:bg-neutral-600 text-white font-bold text-xs sm:text-sm transition">
+                        不買保險
+                    </button>
+                </div>
+            </section>
+
+            <!-- 玩家區域 (支援單手或分牌雙手) -->
+            <section class="relative z-10 flex flex-col items-center pb-1">
+                <div id="playerHandsContainer" class="w-full flex flex-wrap items-end justify-center gap-4 sm:gap-8">
+                    <!-- 動態渲染手牌區 -->
+                    <div class="flex flex-col items-center p-2.5 rounded-2xl transition-all">
+                        <div class="w-[76px] h-[110px] sm:w-[96px] sm:h-[138px] rounded-xl border-2 border-dashed border-amber-400/25 flex items-center justify-center text-amber-200/30 text-xs font-medium">
+                            玩家下注區
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 底部操作控制面板 -->
+    <footer class="w-full max-w-5xl mx-auto bg-neutral-900/95 border border-amber-500/30 rounded-2xl p-3 sm:p-4 shadow-2xl backdrop-blur-md">
+        
+        <!-- 階段 1：下注控制面板 -->
+        <div id="bettingControls" class="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <!-- 籌碼選擇列 -->
+            <div class="flex items-center justify-center gap-2.5 sm:gap-3.5 flex-wrap">
+                <button data-chip="10" class="chip-btn poker-chip w-12 h-12 sm:w-14 sm:h-14 bg-blue-600 text-white font-black text-xs sm:text-sm flex items-center justify-center">
+                    $10
+                </button>
+                <button data-chip="25" class="chip-btn poker-chip w-12 h-12 sm:w-14 sm:h-14 bg-emerald-600 text-white font-black text-xs sm:text-sm flex items-center justify-center">
+                    $25
+                </button>
+                <button data-chip="100" class="chip-btn poker-chip w-12 h-12 sm:w-14 sm:h-14 bg-neutral-900 text-amber-400 font-black text-xs sm:text-sm flex items-center justify-center">
+                    $100
+                </button>
+                <button data-chip="500" class="chip-btn poker-chip w-12 h-12 sm:w-14 sm:h-14 bg-purple-700 text-amber-200 font-black text-xs sm:text-sm flex items-center justify-center">
+                    $500
+                </button>
+                <button id="allInBtn" class="poker-chip w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-red-600 to-rose-800 text-amber-200 font-black text-[11px] sm:text-xs flex items-center justify-center">
+                    ALL IN
+                </button>
+            </div>
+
+            <!-- 下注確認與清除按鈕 -->
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-center">
+                <button id="clearBetBtn" class="btn-casino px-3.5 py-2.5 rounded-xl bg-neutral-800 text-neutral-300 font-bold text-xs sm:text-sm border border-neutral-700">
+                    清除注額
+                </button>
+                <button id="rebetBtn" class="btn-casino px-3.5 py-2.5 rounded-xl bg-amber-900/60 text-amber-200 font-bold text-xs sm:text-sm border border-amber-500/40">
+                    重複上次下注
+                </button>
+                <button id="dealBtn" disabled class="btn-casino flex-1 sm:flex-none px-7 py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-amber-600 text-neutral-950 font-black text-sm sm:text-base tracking-wider">
+                    發牌 (DEAL)
+                </button>
+            </div>
+        </div>
+
+        <!-- 階段 2：出牌決策面板 -->
+        <div id="actionControls" class="hidden grid grid-cols-2 sm:flex sm:items-center sm:justify-center gap-2.5 sm:gap-3">
+            <button id="hitBtn" class="btn-casino px-6 py-3 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white font-black text-sm sm:text-base tracking-wide">
+                要牌 (HIT)
+            </button>
+            <button id="standBtn" class="btn-casino px-6 py-3 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 text-white font-black text-sm sm:text-base tracking-wide">
+                停牌 (STAND)
+            </button>
+            <button id="doubleBtn" class="btn-casino px-5 py-3 rounded-xl bg-gradient-to-b from-amber-400 to-amber-600 text-neutral-950 font-black text-sm sm:text-base tracking-wide">
+                雙倍 (DOUBLE)
+            </button>
+            <button id="splitBtn" class="btn-casino px-5 py-3 rounded-xl bg-gradient-to-b from-sky-500 to-sky-700 text-white font-black text-sm sm:text-base tracking-wide">
+                分牌 (SPLIT)
+            </button>
+            <button id="surrenderBtn" class="col-span-2 sm:col-span-1 btn-casino px-4 py-3 rounded-xl bg-neutral-700 text-neutral-200 font-bold text-xs sm:text-sm tracking-wide">
+                投降 (SURRENDER)
+            </button>
+        </div>
+
+        <!-- 階段 3：結算後再來一局面板 -->
+        <div id="nextRoundControls" class="hidden flex items-center justify-center gap-3">
+            <button id="quickRebetDealBtn" class="btn-casino px-6 py-3 rounded-xl bg-gradient-to-b from-amber-400 to-amber-600 text-neutral-950 font-black text-sm sm:text-base tracking-wide">
+                同注額直接發牌
+            </button>
+            <button id="newBetBtn" class="btn-casino px-6 py-3 rounded-xl bg-neutral-800 border border-amber-500/40 text-amber-300 font-bold text-sm sm:text-base">
+                調整下注金額
+            </button>
+        </div>
+
+    </footer>
+
+    <!-- 規則說明與補充籌碼自訂彈窗 (不使用 alert/confirm) -->
+    <div id="modalOverlay" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <!-- 規則彈窗 -->
+        <div id="rulesModal" class="hidden bg-neutral-900 border border-amber-500/40 rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-neutral-800 pb-3 mb-4">
+                <h2 class="font-vegas text-xl font-bold text-amber-400">LAS VEGAS 21 點規則</h2>
+                <button id="closeRulesBtn" class="text-neutral-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+            <ul class="space-y-2.5 text-sm text-neutral-300 leading-relaxed">
+                <li><strong class="text-amber-300">• 牌靴配置：</strong>採用拉斯維加斯標準 6 副撲克牌（312 張），低於 60 張時自動重新洗牌。</li>
+                <li><strong class="text-amber-300">• 點數計算：</strong>A 可算作 1 點或 11 點；J、Q、K 均算作 10 點；目標是比莊家更接近 21 點且不爆牌。</li>
+                <li><strong class="text-amber-300">• Blackjack 賠率：</strong>起手兩張即達成 21 點（A + 10點牌），賠率為 <span class="text-emerald-400 font-bold">3 賠 2 (1.5倍)</span>。</li>
+                <li><strong class="text-amber-300">• 莊家規則：</strong>莊家點數未滿 17 點必須補牌，達到所有 17 點（含軟 17）即停牌。</li>
+                <li><strong class="text-amber-300">• 雙倍 / 分牌 / 投降：</strong>起手兩張可選擇「雙倍下注」（僅補一張牌）；兩張同點值可「分牌」為兩手獨立對決；首動亦可選擇「投降」取回一半注額。</li>
+                <li><strong class="text-amber-300">• 保險機制：</strong>當莊家明牌為 A 時，可花費原注額一半購買保險；若莊家確實為 Blackjack，保險獲得 2 倍賠付。</li>
+            </ul>
+            <button id="confirmRulesBtn" class="mt-6 w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black transition">
+                了解，返回牌桌
+            </button>
+        </div>
+
+        <!-- 補充籌碼彈窗 -->
+        <div id="fundsModal" class="hidden bg-neutral-900 border border-amber-500/40 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl">
+                🪙
+            </div>
+            <h2 class="text-xl font-black text-amber-400 mb-2">賭場貴賓籌碼補給</h2>
+            <p id="fundsModalDesc" class="text-sm text-neutral-300 mb-5">
+                需要補充拉斯維加斯免費貴賓籌碼嗎？系統將為您的帳戶免費注入 <span class="text-emerald-400 font-bold">$1,000</span> 籌碼！
+            </p>
+            <div class="flex gap-3">
+                <button id="cancelFundsBtn" class="flex-1 py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold text-sm">
+                    暫時不用
+                </button>
+                <button id="confirmFundsBtn" class="flex-1 py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-amber-600 text-neutral-950 font-black text-sm">
+                    立即領取 $1,000
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 音效合成引擎 (Web Audio API，無須外部音檔即可呈現賭場音效)
+         */
+        class CasinoAudio {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playChip() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(2200, now);
+                osc.frequency.exponentialRampToValueAtTime(3400, now + 0.05);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            }
+
+            playCard() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                // 使用白噪音濾波模擬發牌刷聲
+                const bufferSize = this.ctx.sampleRate * 0.07;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1400, now);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playWin(isBlackjack = false) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const notes = isBlackjack ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+                notes.forEach((freq, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.09;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                });
+            }
+
+            playLose() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const notes = [330, 277.18];
+                notes.forEach((freq, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.12;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                });
+            }
+        }
+
+        const sound = new CasinoAudio();
+
+        /**
+         * 遊戲核心狀態與常數
+         */
+        const SUITS = [
+            { symbol: '♠', color: 'text-slate-900', name: 'spades' },
+            { symbol: '♥', color: 'text-red-600', name: 'hearts' },
+            { symbol: '♣', color: 'text-slate-900', name: 'clubs' },
+            { symbol: '♦', color: 'text-red-600', name: 'diamonds' }
+        ];
+        const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+        const NUM_DECKS = 6;
+
+        const state = {
+            shoe: [],
+            bankroll: 1000,
+            currentBet: 0,
+            lastBet: 50,
+            phase: 'BETTING', // BETTING | INSURANCE | PLAYING | DEALER | ROUND_OVER
+            isBusy: false,
+            dealerHand: [],
+            dealerHoleHidden: true,
+            playerHands: [], // 每個元素: { cards: [], bet: 0, status: 'PLAYING'|'STOOD'|'BUST'|'BLACKJACK'|'SURRENDER', doubled: false, resultText: '', resultTone: '' }
+            activeHandIndex: 0,
+            insuranceBet: 0,
+            hasSplit: false
+        };
+
+        /**
+         * DOM 元素參照
+         */
+        const el = {
+            bankroll: document.getElementById('bankrollDisplay'),
+            currentBet: document.getElementById('currentBetDisplay'),
+            shoeCount: document.getElementById('shoeCountDisplay'),
+            dealerCards: document.getElementById('dealerCards'),
+            dealerScore: document.getElementById('dealerScoreBadge'),
+            playerHandsContainer: document.getElementById('playerHandsContainer'),
+            statusBanner: document.getElementById('statusBanner'),
+            insurancePrompt: document.getElementById('insurancePrompt'),
+            insuranceCostText: document.getElementById('insuranceCostText'),
+            bettingControls: document.getElementById('bettingControls'),
+            actionControls: document.getElementById('actionControls'),
+            nextRoundControls: document.getElementById('nextRoundControls'),
+            dealBtn: document.getElementById('dealBtn'),
+            clearBetBtn: document.getElementById('clearBetBtn'),
+            rebetBtn: document.getElementById('rebetBtn'),
+            allInBtn: document.getElementById('allInBtn'),
+            hitBtn: document.getElementById('hitBtn'),
+            standBtn: document.getElementById('standBtn'),
+            doubleBtn: document.getElementById('doubleBtn'),
+            splitBtn: document.getElementById('splitBtn'),
+            surrenderBtn: document.getElementById('surrenderBtn'),
+            quickRebetDealBtn: document.getElementById('quickRebetDealBtn'),
+            newBetBtn: document.getElementById('newBetBtn'),
+            soundToggleBtn: document.getElementById('soundToggleBtn'),
+            modalOverlay: document.getElementById('modalOverlay'),
+            rulesModal: document.getElementById('rulesModal'),
+            fundsModal: document.getElementById('fundsModal'),
+            fundsModalDesc: document.getElementById('fundsModalDesc')
+        };
+
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+        /**
+         * 建立與洗牌 (Fisher-Yates 演算法)
+         */
+        function buildAndShuffleShoe() {
+            const deck = [];
+            for (let d = 0; d < NUM_DECKS; d++) {
+                for (const suit of SUITS) {
+                    for (const rank of RANKS) {
+                        let value = parseInt(rank, 10);
+                        if (['J', 'Q', 'K'].includes(rank)) value = 10;
+                        if (rank === 'A') value = 11;
+                        deck.push({ rank, suit, value });
+                    }
+                }
+            }
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            state.shoe = deck;
+            updateHeaderStats();
+        }
+
+        function drawCard() {
+            if (state.shoe.length === 0) buildAndShuffleShoe();
+            const card = state.shoe.pop();
+            updateHeaderStats();
+            return card;
+        }
+
+        /**
+         * 計算手牌點數 (回傳最佳總和、是否為軟牌、是否自然 Blackjack)
+         */
+        function evaluateHand(cards, isSplitHand = false) {
+            let total = 0;
+            let aces = 0;
+            for (const c of cards) {
+                total += c.value;
+                if (c.rank === 'A') aces++;
+            }
+            while (total > 21 && aces > 0) {
+                total -= 10;
+                aces--;
+            }
+            const isSoft = aces > 0 && total <= 21;
+            const isNaturalBJ = !isSplitHand && cards.length === 2 && total === 21;
+            return { total, isSoft, isNaturalBJ };
+        }
+
+        function formatHandScore(cards, isSplitHand = false, isFinal = false) {
+            const { total, isSoft, isNaturalBJ } = evaluateHand(cards, isSplitHand);
+            if (isNaturalBJ) return 'BLACKJACK (21)';
+            if (total > 21) return `${total} (爆牌)`;
+            if (isSoft && !isFinal && total < 21) {
+                return `${total - 10} / ${total}`;
+            }
+            return `${total}`;
+        }
+
+        /**
+         * 單張撲克牌 HTML 產生器
+         */
+        function createCardElement(card, faceDown = false) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'playing-card card-overlap select-none';
+
+            const inner = document.createElement('div');
+            inner.className = `card-inner ${faceDown ? 'is-flipped' : ''}`;
+
+            // 牌面
+            const face = document.createElement('div');
+            face.className = `card-face p-1.5 sm:p-2 flex flex-col justify-between ${card.suit.color}`;
+            face.innerHTML = `
+                <div class="flex flex-col items-start leading-none">
+                    <span class="text-sm sm:text-lg font-black tracking-tighter">${card.rank}</span>
+                    <span class="text-xs sm:text-sm">${card.suit.symbol}</span>
+                </div>
+                <div class="text-2xl sm:text-4xl self-center leading-none drop-shadow-sm">
+                    ${card.suit.symbol}
+                </div>
+                <div class="flex flex-col items-end leading-none rotate-180">
+                    <span class="text-sm sm:text-lg font-black tracking-tighter">${card.rank}</span>
+                    <span class="text-xs sm:text-sm">${card.suit.symbol}</span>
+                </div>
+            `;
+
+            // 牌背
+            const back = document.createElement('div');
+            back.className = 'card-back';
+            back.innerHTML = `
+                <div class="w-10 h-14 sm:w-12 sm:h-16 rounded-lg border border-amber-300/60 bg-red-950/70 flex items-center justify-center text-amber-300 font-vegas font-bold text-sm sm:text-base shadow-inner">
+                    LV
+                </div>
+            `;
+
+            inner.appendChild(face);
+            inner.appendChild(back);
+            wrapper.appendChild(inner);
+            return wrapper;
+        }
+
+        /**
+         * UI 更新與渲染函式
+         */
+        function formatMoney(num) {
+            return '$' + Math.floor(num).toLocaleString('en-US');
+        }
+
+        function setBanner(text, tone = 'gold') {
+            el.statusBanner.textContent = text;
+            const tones = {
+                gold: 'bg-black/60 border-amber-400/50 text-amber-200',
+                win: 'bg-emerald-950/90 border-emerald-400 text-emerald-300',
+                lose: 'bg-rose-950/90 border-rose-400 text-rose-200',
+                push: 'bg-slate-900/90 border-slate-400 text-slate-200'
+            };
+            el.statusBanner.className = `px-5 py-2 rounded-full border text-xs sm:text-base font-bold tracking-wide shadow-lg backdrop-blur-sm text-center transition-all ${tones[tone] || tones.gold}`;
+        }
+
+        function updateHeaderStats() {
+            el.bankroll.textContent = formatMoney(state.bankroll);
+            const totalActiveBet = state.phase === 'BETTING'
+                ? state.currentBet
+                : state.playerHands.reduce((acc, h) => acc + h.bet, 0) + state.insuranceBet;
+            el.currentBet.textContent = formatMoney(totalActiveBet);
+            el.shoeCount.textContent = `${state.shoe.length} 張`;
+
+            // 更新籌碼按鈕可用狀態
+            document.querySelectorAll('.chip-btn').forEach(btn => {
+                const val = parseInt(btn.dataset.chip, 10);
+                btn.disabled = state.phase !== 'BETTING' || state.bankroll < val;
+            });
+            el.allInBtn.disabled = state.phase !== 'BETTING' || state.bankroll <= 0;
+            el.dealBtn.disabled = state.phase !== 'BETTING' || state.currentBet <= 0;
+            el.clearBetBtn.disabled = state.phase !== 'BETTING' || state.currentBet <= 0;
+            el.rebetBtn.disabled = state.phase !== 'BETTING' || state.lastBet <= 0 || (state.bankroll + state.currentBet) < state.lastBet;
+        }
+
+        function renderDealer(animateLast = false) {
+            el.dealerCards.innerHTML = '';
+            if (state.dealerHand.length === 0) {
+                el.dealerScore.classList.add('hidden');
+                el.dealerCards.innerHTML = `
+                    <div class="w-[76px] h-[110px] sm:w-[96px] sm:h-[138px] rounded-xl border-2 border-dashed border-white/15 flex items-center justify-center text-white/20 text-xs font-medium">
+                        莊家牌區
+                    </div>`;
+                return;
+            }
+
+            state.dealerHand.forEach((card, idx) => {
+                const hideThis = idx === 1 && state.dealerHoleHidden;
+                const cardNode = createCardElement(card, hideThis);
+                if (!animateLast || idx < state.dealerHand.length - 1) {
+                    cardNode.style.animation = 'none';
+                }
+                el.dealerCards.appendChild(cardNode);
+            });
+
+            el.dealerScore.classList.remove('hidden');
+            if (state.dealerHoleHidden) {
+                const firstCardEval = evaluateHand([state.dealerHand[0]], true);
+                el.dealerScore.textContent = `${firstCardEval.total} + ?`;
+            } else {
+                el.dealerScore.textContent = formatHandScore(state.dealerHand, false, true);
+            }
+        }
+
+        function renderPlayerHands(animatedHandIdx = -1) {
+            el.playerHandsContainer.innerHTML = '';
+            if (state.playerHands.length === 0) {
+                const betLabel = state.currentBet > 0
+                    ? `<div class="flex flex-col items-center gap-1">
+                         <div class="w-12 h-12 rounded-full bg-amber-500 text-neutral-950 font-black text-xs flex items-center justify-center border-4 border-dashed border-white shadow-lg">${formatMoney(state.currentBet)}</div>
+                         <span class="text-[11px] text-amber-300 font-bold">已下注</span>
+                       </div>`
+                    : `<span class="text-amber-200/30 text-xs font-medium">玩家下注區</span>`;
+
+                el.playerHandsContainer.innerHTML = `
+                    <div class="flex flex-col items-center p-2.5 rounded-2xl">
+                        <div class="w-[88px] h-[114px] sm:w-[104px] sm:h-[138px] rounded-xl border-2 border-dashed border-amber-400/30 flex items-center justify-center">
+                            ${betLabel}
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            state.playerHands.forEach((hand, hIdx) => {
+                const isActive = state.phase === 'PLAYING' && hIdx === state.activeHandIndex;
+                const box = document.createElement('div');
+                box.className = `relative flex flex-col items-center p-2.5 sm:p-3.5 rounded-2xl transition-all ${isActive ? 'active-hand-box' : 'bg-black/20 border border-white/10'}`;
+
+                // 頂部點數與注額標籤
+                const header = document.createElement('div');
+                header.className = 'flex items-center gap-2 mb-2';
+                const isFinal = hand.status !== 'PLAYING';
+                const scoreStr = hand.cards.length > 0 ? formatHandScore(hand.cards, state.hasSplit, isFinal) : '0';
+
+                header.innerHTML = `
+                    <span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black bg-neutral-900/90 border border-amber-400/50 text-white shadow">
+                        ${scoreStr}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 border border-amber-400/40 text-amber-300">
+                        注額 ${formatMoney(hand.bet)}
+                    </span>
+                `;
+                box.appendChild(header);
+
+                // 手牌列
+                const cardsRow = document.createElement('div');
+                cardsRow.className = 'flex items-center justify-center min-h-[110px] sm:min-h-[138px]';
+                hand.cards.forEach((card, cIdx) => {
+                    const cardEl = createCardElement(card, false);
+                    if (!(hIdx === animatedHandIdx && cIdx === hand.cards.length - 1)) {
+                        cardEl.style.animation = 'none';
+                    }
+                    cardsRow.appendChild(cardEl);
+                });
+                box.appendChild(cardsRow);
+
+                // 結果徽章 (爆牌 / 獲勝 / 平手 / Blackjack)
+                if (hand.resultText) {
+                    const badge = document.createElement('div');
+                    const badgeStyles = {
+                        win: 'bg-emerald-500 text-neutral-950 border-emerald-200',
+                        lose: 'bg-rose-600 text-white border-rose-300',
+                        push: 'bg-slate-600 text-white border-slate-300',
+                        gold: 'bg-gradient-to-r from-amber-300 to-amber-500 text-neutral-950 border-white'
+                    };
+                    badge.className = `mt-2 px-3 py-0.5 rounded-full text-xs sm:text-sm font-black border shadow-lg animate-pop ${badgeStyles[hand.resultTone] || badgeStyles.gold}`;
+                    badge.textContent = hand.resultText;
+                    box.appendChild(badge);
+                } else if (isActive) {
+                    const turnTag = document.createElement('div');
+                    turnTag.className = 'mt-2 text-[11px] sm:text-xs font-bold text-amber-300 tracking-wider';
+                    turnTag.textContent = state.playerHands.length > 1 ? `▶ 第 ${hIdx + 1} 手行動中` : '▶ 請選擇行動';
+                    box.appendChild(turnTag);
+                }
+
+                el.playerHandsContainer.appendChild(box);
+            });
+        }
+
+        function switchControlPanel(phase) {
+            state.phase = phase;
+            el.bettingControls.classList.toggle('hidden', phase !== 'BETTING');
+            el.actionControls.classList.toggle('hidden', phase !== 'PLAYING');
+            el.nextRoundControls.classList.toggle('hidden', phase !== 'ROUND_OVER');
+            el.insurancePrompt.classList.toggle('hidden', phase !== 'INSURANCE');
+            updateHeaderStats();
+            if (phase === 'PLAYING') updateActionButtons();
+        }
+
+        function updateActionButtons() {
+            const hand = state.playerHands[state.activeHandIndex];
+            if (!hand || state.isBusy) {
+                el.hitBtn.disabled = true;
+                el.standBtn.disabled = true;
+                el.doubleBtn.disabled = true;
+                el.splitBtn.disabled = true;
+                el.surrenderBtn.disabled = true;
+                return;
+            }
+            const isFirstDecision = hand.cards.length === 2;
+            const canAffordExtra = state.bankroll >= hand.bet;
+            const canSplit = isFirstDecision && !state.hasSplit && canAffordExtra && (hand.cards[0].value === hand.cards[1].value);
+
+            el.hitBtn.disabled = false;
+            el.standBtn.disabled = false;
+            el.doubleBtn.disabled = !(isFirstDecision && canAffordExtra);
+            el.splitBtn.disabled = !canSplit;
+            el.surrenderBtn.disabled = !(isFirstDecision && !state.hasSplit);
+        }
+
+        /**
+         * 下注邏輯
+         */
+        function addChipToBet(amount) {
+            if (state.phase !== 'BETTING' || state.isBusy) return;
+            const actualAdd = Math.min(amount, state.bankroll);
+            if (actualAdd <= 0) return;
+
+            state.bankroll -= actualAdd;
+            state.currentBet += actualAdd;
+            sound.playChip();
+            updateHeaderStats();
+            renderPlayerHands();
+            setBanner(`當前下注 ${formatMoney(state.currentBet)}，點擊「發牌」開始對決！`);
+        }
+
+        function clearBet() {
+            if (state.phase !== 'BETTING' || state.currentBet <= 0) return;
+            state.bankroll += state.currentBet;
+            state.currentBet = 0;
+            sound.playChip();
+            updateHeaderStats();
+            renderPlayerHands();
+            setBanner('注額已退回，請重新選擇籌碼下注。');
+        }
+
+        function rebet() {
+            if (state.phase !== 'BETTING' || state.lastBet <= 0) return;
+            state.bankroll += state.currentBet;
+            state.currentBet = 0;
+            if (state.bankroll < state.lastBet) {
+                openFundsModal('您的籌碼不足以重複上次注額，歡迎領取貴賓免費籌碼！');
+                updateHeaderStats();
+                renderPlayerHands();
+                return;
+            }
+            addChipToBet(state.lastBet);
+        }
+
+        /**
+         * 發牌與牌局流程
+         */
+        async function startDeal() {
+            if (state.phase !== 'BETTING' || state.currentBet <= 0 || state.isBusy) return;
+            state.isBusy = true;
+
+            // 若剩餘牌數不足 60 張，重新洗牌
+            if (state.shoe.length < 60) {
+                buildAndShuffleShoe();
+                setBanner('牌靴已達切牌卡，荷官正在重新洗勻 6 副撲克牌...');
+                await sleep(650);
+            }
+
+            state.lastBet = state.currentBet;
+            const betAmount = state.currentBet;
+            state.currentBet = 0;
+            state.dealerHand = [];
+            state.dealerHoleHidden = true;
+            state.insuranceBet = 0;
+            state.hasSplit = false;
+            state.activeHandIndex = 0;
+            state.playerHands = [{
+                cards: [],
+                bet: betAmount,
+                status: 'PLAYING',
+                doubled: false,
+                resultText: '',
+                resultTone: ''
+            }];
+
+            switchControlPanel('PLAYING');
+            updateActionButtons();
+            setBanner('荷官發牌中...');
+            renderDealer();
+            renderPlayerHands();
+
+            // 依序發四張牌：玩家1 -> 莊家明牌 -> 玩家2 -> 莊家暗牌
+            state.playerHands[0].cards.push(drawCard());
+            sound.playCard();
+            renderPlayerHands(0);
+            await sleep(280);
+
+            state.dealerHand.push(drawCard());
+            sound.playCard();
+            renderDealer(true);
+            await sleep(280);
+
+            state.playerHands[0].cards.push(drawCard());
+            sound.playCard();
+            renderPlayerHands(0);
+            await sleep(280);
+
+            state.dealerHand.push(drawCard());
+            sound.playCard();
+            renderDealer(true);
+            await sleep(320);
+
+            state.isBusy = false;
+
+            // 檢查莊家明牌是否為 A (觸發保險詢問)
+            const dealerUpCard = state.dealerHand[0];
+            const insuranceCost = Math.floor(betAmount / 2);
+            if (dealerUpCard.rank === 'A' && state.bankroll >= insuranceCost && insuranceCost > 0) {
+                el.insuranceCostText.textContent = formatMoney(insuranceCost);
+                switchControlPanel('INSURANCE');
+                setBanner('莊家明牌為 A！請決定是否購買保險。');
+                return;
+            }
+
+            await checkInitialBlackjacks();
+        }
+
+        async function resolveInsuranceDecision(buy) {
+            if (state.phase !== 'INSURANCE' || state.isBusy) return;
+            state.isBusy = true;
+            const mainBet = state.playerHands[0].bet;
+            const cost = Math.floor(mainBet / 2);
+
+            if (buy && state.bankroll >= cost) {
+                state.bankroll -= cost;
+                state.insuranceBet = cost;
+                sound.playChip();
+                updateHeaderStats();
+                setBanner(`已購買保險 ${formatMoney(cost)}，荷官正在偷看底牌...`);
+            } else {
+                setBanner('荷官正在確認底牌是否為 Blackjack...');
+            }
+
+            el.insurancePrompt.classList.add('hidden');
+            await sleep(550);
+            state.isBusy = false;
+            await checkInitialBlackjacks();
+        }
+
+        async function checkInitialBlackjacks() {
+            const playerEval = evaluateHand(state.playerHands[0].cards, false);
+            const dealerEval = evaluateHand(state.dealerHand, false);
+
+            // 情況 1：莊家拿到自然 Blackjack
+            if (dealerEval.isNaturalBJ) {
+                await revealDealerHoleCard();
+                let msg = '';
+                if (state.insuranceBet > 0) {
+                    // 保險賠率 2:1 (退回本金 + 2倍賠金 = 3倍)
+                    const insReturn = state.insuranceBet * 3;
+                    state.bankroll += insReturn;
+                    msg = `保險生效獲賠 ${formatMoney(state.insuranceBet * 2)}！`;
+                }
+
+                if (playerEval.isNaturalBJ) {
+                    // 雙方皆 Blackjack -> Push 平手退回原注
+                    state.bankroll += state.playerHands[0].bet;
+                    state.playerHands[0].status = 'BLACKJACK';
+                    state.playerHands[0].resultText = '雙方 Blackjack 平手 (PUSH)';
+                    state.playerHands[0].resultTone = 'push';
+                    setBanner(`${msg}雙方皆為 Blackjack，退回本金！`, 'push');
+                } else {
+                    state.playerHands[0].status = 'STOOD';
+                    state.playerHands[0].resultText = '莊家 Blackjack';
+                    state.playerHands[0].resultTone = 'lose';
+                    sound.playLose();
+                    setBanner(`${msg}莊家達成 Blackjack！`, 'lose');
+                }
+                renderPlayerHands();
+                finishRound();
+                return;
+            }
+
+            // 若莊家沒有 Blackjack，保險金由莊家收走
+            if (state.insuranceBet > 0) {
+                setBanner('莊家並非 Blackjack，保險注額已收走，牌局繼續！');
+                await sleep(450);
+            }
+
+            // 情況 2：僅玩家拿到自然 Blackjack (3:2 賠率)
+            if (playerEval.isNaturalBJ) {
+                await revealDealerHoleCard();
+                const bet = state.playerHands[0].bet;
+                const winProfit = Math.floor(bet * 1.5);
+                state.bankroll += bet + winProfit;
+                state.playerHands[0].status = 'BLACKJACK';
+                state.playerHands[0].resultText = `BLACKJACK! +${formatMoney(winProfit)}`;
+                state.playerHands[0].resultTone = 'gold';
+                sound.playWin(true);
+                renderPlayerHands();
+                setBanner(`恭喜達成拉斯維加斯 BLACKJACK！贏得 3:2 彩金 ${formatMoney(winProfit)}！`, 'win');
+                finishRound();
+                return;
+            }
+
+            // 進入玩家正常出牌階段
+            switchControlPanel('PLAYING');
+            updateActionButtons();
+            setBanner('輪到您行動：請選擇要牌、停牌或雙倍下注。');
+        }
+
+        async function revealDealerHoleCard() {
+            if (!state.dealerHoleHidden) return;
+            state.dealerHoleHidden = false;
+            // 觸發第二張牌翻轉動畫
+            const cards = el.dealerCards.querySelectorAll('.card-inner');
+            if (cards[1]) {
+                sound.playCard();
+                cards[1].classList.remove('is-flipped');
+                await sleep(450);
+            }
+            renderDealer(false);
+        }
+
+        /**
+         * 玩家操作動作：Hit / Stand / Double / Split / Surrender
+         */
+        async function playerHit() {
+            if (state.phase !== 'PLAYING' || state.isBusy) return;
+            state.isBusy = true;
+            updateActionButtons();
+
+            const hand = state.playerHands[state.activeHandIndex];
+            hand.cards.push(drawCard());
+            sound.playCard();
+            renderPlayerHands(state.activeHandIndex);
+            await sleep(320);
+
+            const { total } = evaluateHand(hand.cards, state.hasSplit);
+            state.isBusy = false;
+
+            if (total > 21) {
+                hand.status = 'BUST';
+                hand.resultText = '爆牌 (BUST)';
+                hand.resultTone = 'lose';
+                sound.playLose();
+                renderPlayerHands();
+                await advanceToNextHandOrDealer();
+            } else if (total === 21) {
+                hand.status = 'STOOD';
+                renderPlayerHands();
+                await advanceToNextHandOrDealer();
+            } else {
+                updateActionButtons();
+                renderPlayerHands();
+            }
+        }
+
+        async function playerStand() {
+            if (state.phase !== 'PLAYING' || state.isBusy) return;
+            const hand = state.playerHands[state.activeHandIndex];
+            hand.status = 'STOOD';
+            renderPlayerHands();
+            await advanceToNextHandOrDealer();
+        }
+
+        async function playerDouble() {
+            if (state.phase !== 'PLAYING' || state.isBusy) return;
+            const hand = state.playerHands[state.activeHandIndex];
+            if (hand.cards.length !== 2 || state.bankroll < hand.bet) return;
+
+            state.isBusy = true;
+            state.bankroll -= hand.bet;
+            hand.bet *= 2;
+            hand.doubled = true;
+            sound.playChip();
+            updateHeaderStats();
+            updateActionButtons();
+            setBanner(`雙倍下注至 ${formatMoney(hand.bet)}！補發最後一張牌...`);
+            await sleep(250);
+
+            hand.cards.push(drawCard());
+            sound.playCard();
+            renderPlayerHands(state.activeHandIndex);
+            await sleep(380);
+
+            const { total } = evaluateHand(hand.cards, state.hasSplit);
+            if (total > 21) {
+                hand.status = 'BUST';
+                hand.resultText = '爆牌 (BUST)';
+                hand.resultTone = 'lose';
+                sound.playLose();
+            } else {
+                hand.status = 'STOOD';
+            }
+            state.isBusy = false;
+            renderPlayerHands();
+            await advanceToNextHandOrDealer();
+        }
+
+        async function playerSplit() {
+            if (state.phase !== 'PLAYING' || state.isBusy || state.hasSplit) return;
+            const hand = state.playerHands[0];
+            if (hand.cards.length !== 2 || state.bankroll < hand.bet) return;
+            if (hand.cards[0].value !== hand.cards[1].value) return;
+
+            state.isBusy = true;
+            state.hasSplit = true;
+            state.bankroll -= hand.bet;
+            sound.playChip();
+            updateHeaderStats();
+
+            const splitAces = hand.cards[0].rank === 'A' && hand.cards[1].rank === 'A';
+            const secondCard = hand.cards.pop();
+
+            const secondHand = {
+                cards: [secondCard],
+                bet: hand.bet,
+                status: 'PLAYING',
+                doubled: false,
+                resultText: '',
+                resultTone: ''
+            };
+            state.playerHands.push(secondHand);
+            renderPlayerHands();
+            setBanner('分牌成功！正在為兩手牌各補一張牌...');
+            await sleep(300);
+
+            // 為第一手補牌
+            hand.cards.push(drawCard());
+            sound.playCard();
+            renderPlayerHands(0);
+            await sleep(320);
+
+            // 為第二手補牌
+            secondHand.cards.push(drawCard());
+            sound.playCard();
+            renderPlayerHands(1);
+            await sleep(320);
+
+            state.isBusy = false;
+
+            // 拉斯維加斯規則：分一對 A 各補一張牌後自動停牌
+            if (splitAces) {
+                hand.status = 'STOOD';
+                secondHand.status = 'STOOD';
+                setBanner('一對 A 分牌依賭場規則各補一張牌後自動停牌！');
+                renderPlayerHands();
+                await sleep(450);
+                await runDealerTurn();
+                return;
+            }
+
+            // 若第一手剛好 21 點則自動跳至第二手
+            if (evaluateHand(hand.cards, true).total === 21) {
+                hand.status = 'STOOD';
+                state.activeHandIndex = 1;
+                if (evaluateHand(secondHand.cards, true).total === 21) {
+                    secondHand.status = 'STOOD';
+                    renderPlayerHands();
+                    await runDealerTurn();
+                    return;
+                }
+            }
+
+            renderPlayerHands();
+            updateActionButtons();
+            setBanner(`請操作第 ${state.activeHandIndex + 1} 手牌。`);
+        }
+
+        async function playerSurrender() {
+            if (state.phase !== 'PLAYING' || state.isBusy || state.hasSplit) return;
+            const hand = state.playerHands[0];
+            if (hand.cards.length !== 2) return;
+
+            const refund = Math.floor(hand.bet / 2);
+            state.bankroll += refund;
+            hand.status = 'SURRENDER';
+            hand.resultText = `投降退回 ${formatMoney(refund)}`;
+            hand.resultTone = 'push';
+            await revealDealerHoleCard();
+            renderPlayerHands();
+            setBanner(`您選擇了投降，已退回一半注額 ${formatMoney(refund)}。`, 'push');
+            finishRound();
+        }
+
+        async function advanceToNextHandOrDealer() {
+            if (state.activeHandIndex + 1 < state.playerHands.length) {
+                state.activeHandIndex++;
+                const nextHand = state.playerHands[state.activeHandIndex];
+                renderPlayerHands();
+                if (evaluateHand(nextHand.cards, true).total === 21) {
+                    nextHand.status = 'STOOD';
+                    await sleep(300);
+                    await runDealerTurn();
+                    return;
+                }
+                updateActionButtons();
+                setBanner(`現在輪到第 ${state.activeHandIndex + 1} 手牌行動。`);
+            } else {
+                await runDealerTurn();
+            }
+        }
+
+        /**
+         * 莊家補牌與勝負結算 (Dealer Stands on All 17s)
+         */
+        async function runDealerTurn() {
+            state.isBusy = true;
+            updateActionButtons();
+
+            const hasLiveHand = state.playerHands.some(h => h.status === 'STOOD');
+            await revealDealerHoleCard();
+
+            if (!hasLiveHand) {
+                // 所有玩家手牌皆已爆牌
+                state.isBusy = false;
+                setBanner('手牌爆牌，本局由莊家獲勝！', 'lose');
+                finishRound();
+                return;
+            }
+
+            setBanner('莊家開牌並進行補牌...');
+            await sleep(420);
+
+            while (evaluateHand(state.dealerHand, false).total < 17) {
+                state.dealerHand.push(drawCard());
+                sound.playCard();
+                renderDealer(true);
+                await sleep(480);
+            }
+
+            state.isBusy = false;
+            settleHands();
+        }
+
+        function settleHands() {
+            const dealerTotal = evaluateHand(state.dealerHand, false).total;
+            const dealerBust = dealerTotal > 21;
+
+            let totalNetProfit = 0;
+            let anyWin = false;
+            let anyLose = false;
+
+            state.playerHands.forEach(hand => {
+                if (hand.status === 'BUST') {
+                    totalNetProfit -= hand.bet;
+                    anyLose = true;
+                    return;
+                }
+
+                const playerTotal = evaluateHand(hand.cards, state.hasSplit).total;
+                if (dealerBust || playerTotal > dealerTotal) {
+                    state.bankroll += hand.bet * 2;
+                    totalNetProfit += hand.bet;
+                    anyWin = true;
+                    hand.resultText = `獲勝 +${formatMoney(hand.bet)}`;
+                    hand.resultTone = 'win';
+                } else if (playerTotal < dealerTotal) {
+                    totalNetProfit -= hand.bet;
+                    anyLose = true;
+                    hand.resultText = `落敗 (${playerTotal} vs ${dealerTotal})`;
+                    hand.resultTone = 'lose';
+                } else {
+                    state.bankroll += hand.bet;
+                    hand.resultText = '平手退注 (PUSH)';
+                    hand.resultTone = 'push';
+                }
+            });
+
+            renderPlayerHands();
+
+            if (totalNetProfit > 0) {
+                sound.playWin(false);
+                setBanner(
+                    dealerBust
+                        ? `莊家 ${dealerTotal} 點爆牌！您淨贏得 ${formatMoney(totalNetProfit)}！`
+                        : `太棒了！本局您淨贏得 ${formatMoney(totalNetProfit)}！`,
+                    'win'
+                );
+            } else if (totalNetProfit < 0) {
+                if (!anyWin) sound.playLose();
+                setBanner(`莊家 ${dealerTotal} 點，本局淨損 ${formatMoney(Math.abs(totalNetProfit))}。`, 'lose');
+            } else {
+                setBanner(`本局平手 (PUSH)，您的籌碼已全數退回！`, 'push');
+            }
+
+            finishRound();
+        }
+
+        function finishRound() {
+            switchControlPanel('ROUND_OVER');
+            el.quickRebetDealBtn.disabled = state.bankroll < state.lastBet || state.lastBet <= 0;
+            el.quickRebetDealBtn.textContent = `同注額 (${formatMoney(state.lastBet)}) 直接發牌`;
+
+            if (state.bankroll <= 0) {
+                setTimeout(() => {
+                    openFundsModal('您的籌碼已經用盡！拉斯維加斯賭場為您準備了 $1,000 免費貴賓補給籌碼。');
+                }, 700);
+            }
+        }
+
+        /**
+         * 彈窗管理與事件綁定
+         */
+        function openRulesModal() {
+            el.modalOverlay.classList.remove('hidden');
+            el.rulesModal.classList.remove('hidden');
+            el.fundsModal.classList.add('hidden');
+        }
+
+        function openFundsModal(customMessage) {
+            if (customMessage) {
+                el.fundsModalDesc.innerHTML = `${customMessage}`;
+            } else {
+                el.fundsModalDesc.innerHTML = `需要補充拉斯維加斯免費貴賓籌碼嗎？系統將為您的帳戶免費注入 <span class="text-emerald-400 font-bold">$1,000</span> 籌碼！`;
+            }
+            el.modalOverlay.classList.remove('hidden');
+            el.fundsModal.classList.remove('hidden');
+            el.rulesModal.classList.add('hidden');
+        }
+
+        function closeModals() {
+            el.modalOverlay.classList.add('hidden');
+            el.rulesModal.classList.add('hidden');
+            el.fundsModal.classList.add('hidden');
+        }
+
+        function bindEvents() {
+            // 籌碼點擊
+            document.querySelectorAll('.chip-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    addChipToBet(parseInt(btn.dataset.chip, 10));
+                });
+            });
+
+            el.allInBtn.addEventListener('click', () => {
+                if (state.bankroll > 0) addChipToBet(state.bankroll);
+            });
+
+            el.clearBetBtn.addEventListener('click', clearBet);
+            el.rebetBtn.addEventListener('click', rebet);
+            el.dealBtn.addEventListener('click', startDeal);
+
+            // 保險按鈕
+            document.getElementById('buyInsuranceBtn').addEventListener('click', () => resolveInsuranceDecision(true));
+            document.getElementById('skipInsuranceBtn').addEventListener('click', () => resolveInsuranceDecision(false));
+
+            // 行動決策按鈕
+            el.hitBtn.addEventListener('click', playerHit);
+            el.standBtn.addEventListener('click', playerStand);
+            el.doubleBtn.addEventListener('click', playerDouble);
+            el.splitBtn.addEventListener('click', playerSplit);
+            el.surrenderBtn.addEventListener('click', playerSurrender);
+
+            // 下一局按鈕
+            el.newBetBtn.addEventListener('click', () => {
+                state.dealerHand = [];
+                state.playerHands = [];
+                state.insuranceBet = 0;
+                renderDealer();
+                renderPlayerHands();
+                switchControlPanel('BETTING');
+                setBanner('請點擊籌碼下注新的一局！');
+            });
+
+            el.quickRebetDealBtn.addEventListener('click', () => {
+                if (state.bankroll < state.lastBet) {
+                    openFundsModal('籌碼不足以重複下注，請先補充貴賓籌碼！');
+                    return;
+                }
+                state.dealerHand = [];
+                state.playerHands = [];
+                state.insuranceBet = 0;
+                switchControlPanel('BETTING');
+                addChipToBet(state.lastBet);
+                startDeal();
+            });
+
+            // 頂部工具按鈕
+            el.soundToggleBtn.addEventListener('click', () => {
+                sound.enabled = !sound.enabled;
+                el.soundToggleBtn.textContent = sound.enabled ? '🔊' : '🔇';
+            });
+
+            document.getElementById('rulesBtn').addEventListener('click', openRulesModal);
+            document.getElementById('closeRulesBtn').addEventListener('click', closeModals);
+            document.getElementById('confirmRulesBtn').addEventListener('click', closeModals);
+
+            document.getElementById('addFundsBtn').addEventListener('click', () => openFundsModal());
+            document.getElementById('cancelFundsBtn').addEventListener('click', closeModals);
+            document.getElementById('confirmFundsBtn').addEventListener('click', () => {
+                state.bankroll += 1000;
+                sound.playWin(false);
+                updateHeaderStats();
+                if (state.phase === 'ROUND_OVER') {
+                    el.quickRebetDealBtn.disabled = state.bankroll < state.lastBet || state.lastBet <= 0;
+                }
+                closeModals();
+                setBanner('已成功為您補充 $1,000 拉斯維加斯貴賓籌碼！', 'win');
+            });
+
+            el.modalOverlay.addEventListener('click', (e) => {
+                if (e.target === el.modalOverlay) closeModals();
+            });
+        }
+
+        // 初始化啟動遊戲
+        window.onload = function () {
+            buildAndShuffleShoe();
+            bindEvents();
+            renderDealer();
+            renderPlayerHands();
+            switchControlPanel('BETTING');
+        };
+    </script>
+</body>
+</html>
